@@ -252,29 +252,33 @@
 
         <div class="projects__grid">
 
-          <article class="project-card glass-card" data-reveal data-reveal-delay="1">
-            <div class="project-card__media">
-              <!-- GANTI SCREENSHOT: letakkan gambar di assets/images/ lalu
-                   aktifkan <img> di bawah & hapus div placeholder -->
-              <!--<div class="project-card__media-placeholder" aria-hidden="true">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4-6 6-2-2-6 6"/>
-                </svg>
-              </div> -->
-              <img src="assets/images/mibers.png" alt="Tampilan Portal-MiBers" loading="lazy" href="https://mibersduoanam.my.id/" />
-            </div>
-            <div class="project-card__body">
-              <h3 class="project-card__title">Portal-MiBers</h3>
-              <p class="project-card__desc" data-i18n="projects.p1d">
-                A class information portal — a central hub for announcements,
-                schedules, and shared resources for my classmates.
-              </p>
-              <ul class="project-card__tags">
-                <li class="chip chip--sm" data-i18n="projects.p1tag1">Web</li>
-                <li class="chip chip--sm" data-i18n="projects.p1tag2">Information Portal</li>
-              </ul>
-            </div>
-          </article>
+          <a href="https://mibersduoanam.my.id/" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            class="project-card-link">
+
+            <article class="project-card glass-card" data-reveal data-reveal-delay="1">
+              <div class="project-card__media">
+                <img src="assets/images/mibers.png"
+                    alt="Tampilan Portal-MiBers"
+                      loading="lazy" />
+                </div>
+
+                <div class="project-card__body">
+                <h3 class="project-card__title">Portal-MiBers</h3>
+                  <p class="project-card__desc" data-i18n="projects.p1d">
+                   A class information portal — a central hub for announcements,
+                  schedules, and shared resources for my classmates.
+                  </p>
+
+                   <ul class="project-card__tags">
+                  <li class="chip chip--sm" data-i18n="projects.p1tag1">Web</li>
+                  <li class="chip chip--sm" data-i18n="projects.p1tag2">Information Portal</li>
+                </ul>
+              </div>
+            </article>
+
+          </a>
 
           <article class="project-card glass-card project-card--soon" data-reveal data-reveal-delay="2">
             <div class="project-card__media">
