@@ -904,7 +904,17 @@ main, .navbar, .footer { position: relative; z-index: 1; }
   gap: 20px;
 }
 
-.project-card { overflow: hidden; }
+.project-card-link {
+  display: block;
+  height: 100%;
+}
+
+.project-card {
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
 
 .project-card:hover {
   transform: translateY(-6px);
@@ -927,7 +937,12 @@ main, .navbar, .footer { position: relative; z-index: 1; }
 
 .project-card__media-placeholder { color: var(--media-ph); }
 
-.project-card__body { padding: 22px; }
+.project-card__body {
+  padding: 22px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
 
 .project-card__title {
   font-family: var(--font-display);
@@ -941,7 +956,7 @@ main, .navbar, .footer { position: relative; z-index: 1; }
   margin-bottom: 16px;
 }
 
-.project-card__tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.project-card__tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
 
 .project-card--soon { opacity: 0.65; }
 .project-card--soon:hover { opacity: 1; }
