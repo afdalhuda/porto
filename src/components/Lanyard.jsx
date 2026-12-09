@@ -1,276 +1,172 @@
 import { useEffect, useRef } from "react";
 import { PROFILE } from "../data/portfolio";
+import { loadWasmLanyardEngine } from "../physics/lanyardEngine";
+
+const ANCHOR_Y = -30;
+const WIND_GUST_EVERY = [14000, 26000];
+const WIND_GUST_LEN = [2.2, 3.6];
+const SEGMENTS = 10;
 
 export default function Lanyard({ heroRef, t }) {
   const layerRef = useRef(null);
   const anchorRef = useRef(null);
+  const canvasRef = useRef(null);
   const cardRef = useRef(null);
   const faceRef = useRef(null);
+  const shineRef = useRef(null);
   const hintRef = useRef(null);
-  const edgeRef = useRef(null);
-  const bandRef = useRef(null);
-  const stitchRef = useRef(null);
 
   useEffect(() => {
     const hero = heroRef.current;
     const layer = layerRef.current;
+    const canvas = canvasRef.current;
     const card = cardRef.current;
     const face = faceRef.current;
+    const shine = shineRef.current;
     const anchorEl = anchorRef.current;
     const hint = hintRef.current;
-    const strapPaths = [edgeRef.current, bandRef.current, stitchRef.current].filter(Boolean);
 
-    if (!hero || !layer || !card || !face || !anchorEl) return;
+    if (!hero || !layer || !canvas || !card || !face || !shine || !anchorEl) {
+      return undefined;
+    }
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const SEGMENTS = 10;
-    const STEP = 1 / 120;
-    const GRAVITY = 7000;
-    const DAMPING = reduceMotion ? 0.988 : 0.9972;
-    const DAMPING_SETTLE = 0.985;
-    const SETTLE_ENERGY = 3;
-    const SLEEP_ENERGY = 0.3;
-    const ITERATIONS = 16;
-    const WIND = 220;
-    const GUST_EVERY = [14000, 26000];
-    const GUST_LEN = [2.2, 3.6];
-    const MAX_STEP_SPEED = 40;
-    const ANCHOR_Y = -30;
-    const NUDGE = 0.011;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return undefined;
 
-    const N1 = SEGMENTS;
-    const N2 = SEGMENTS + 1;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
-    let pts = [];
-    let rest = [];
+    let engine = null;
     let W = 0;
     let H = 0;
+    let dpr = 1;
     let anchorX = 0;
     let ropeLen = 0;
     let cardW = 0;
     let cardLen = 0;
-    let simT = 0;
-    let ry = 0;
-    let lastEnergy = 99;
-    const gust = { start: -99, len: 1, dir: 1 };
-
+    let initialized = false;
     let dragging = false;
-    const grab = { id: null, cx: 0, cy: 0, x: 0, y: 0, t: 0, gx: 0 };
+    let visible = true;
+
+    const grab = { id: null, cx: 0, cy: 0 };
+    const strapColors = {
+      edge: "#8f420a",
+      band: "#FF7A18",
+      stitch: "rgba(255, 255, 255, 0.5)",
+    };
 
     const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-    const point = (x, y, w) => ({ x, y, px: x, py: y, w });
 
-    function build(intro) {
-      const seg = ropeLen / SEGMENTS;
-      const ang = intro ? 0.28 : 0;
-      const sx = Math.sin(ang);
-      const cy = Math.cos(ang);
-
-      pts = [];
-      rest = [];
-      for (let i = 0; i <= SEGMENTS; i++) {
-        const d = i * seg;
-        pts.push(point(anchorX + sx * d, ANCHOR_Y + cy * d, i === 0 ? 0 : i === N1 ? 0.4 : 1));
-        if (i < SEGMENTS) rest.push(seg);
-      }
-      const d2 = ropeLen + cardLen;
-      pts.push(point(anchorX + sx * d2, ANCHOR_Y + cy * d2, 0.4));
-      rest.push(cardLen);
-      ry = 0;
+    function readStrapColors() {
+      const styles = getComputedStyle(document.documentElement);
+      const edge = styles.getPropertyValue("--strap-edge").trim();
+      const band = styles.getPropertyValue("--strap-band").trim();
+      const stitch = styles.getPropertyValue("--strap-stitch").trim();
+      if (edge) strapColors.edge = edge;
+      if (band) strapColors.band = band;
+      if (stitch) strapColors.stitch = stitch;
     }
 
-    let firstLayout = true;
+    function syncCanvasSize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(W * dpr));
+      canvas.height = Math.max(1, Math.round(H * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
     function layout() {
+      if (!engine) return false;
       W = hero.clientWidth;
       H = hero.clientHeight;
       const ax = anchorEl.offsetLeft;
       const ropeEnd = anchorEl.offsetHeight;
       const cw = card.offsetWidth;
       const ch = card.offsetHeight;
-      if (!W || !cw) return;
+      if (!W || !cw) return false;
 
-      const newRope = ropeEnd - ANCHOR_Y;
-      const changed =
-        !pts.length ||
-        Math.abs(ax - anchorX) > 1 ||
-        Math.abs(newRope - ropeLen) > 1 ||
-        Math.abs(cw - cardW) > 1 ||
-        Math.abs(ch - cardLen) > 1;
       anchorX = ax;
-      ropeLen = newRope;
+      ropeLen = ropeEnd - ANCHOR_Y;
       cardW = cw;
       cardLen = ch;
 
-      if (changed) {
-        build(firstLayout && !reduceMotion);
-        firstLayout = false;
+      syncCanvasSize();
+
+      if (!initialized) {
+        engine.init(W, H, anchorX, ropeLen, cardW, cardLen, reduceMotion);
+        initialized = true;
+      } else {
+        engine.resize(W, H, anchorX, ropeLen, cardW, cardLen, reduceMotion);
       }
 
       if (hint) {
         hint.style.left = anchorX + "px";
         hint.style.top = ropeEnd + cardLen + 16 + "px";
       }
+      return true;
     }
 
-    function solve(i) {
-      const a = pts[i];
-      const b = pts[i + 1];
-      const wsum = a.w + b.w;
-      if (!wsum) return;
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const d = Math.hypot(dx, dy) || 1e-6;
-      const k = (d - rest[i]) / d / wsum;
-      a.x += dx * k * a.w;
-      a.y += dy * k * a.w;
-      b.x -= dx * k * b.w;
-      b.y -= dy * k * b.w;
-    }
-
-    function bounds() {
-      const minX = cardW / 2 + 2;
-      const maxX = W - cardW / 2 - 2;
-      for (let i = N1; i <= N2; i++) {
-        const p = pts[i];
-        if (maxX > minX) p.x = clamp(p.x, minX, maxX);
-        if (p.y > H - 4) p.y = H - 4;
+    function drawStrap(coords) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.beginPath();
+      ctx.moveTo(coords[0], coords[1]);
+      for (let i = 1; i < SEGMENTS; i++) {
+        const px = coords[i * 2];
+        const py = coords[i * 2 + 1];
+        const qx = coords[(i + 1) * 2];
+        const qy = coords[(i + 1) * 2 + 1];
+        ctx.quadraticCurveTo(px, py, (px + qx) * 0.5, (py + qy) * 0.5);
       }
-    }
+      ctx.lineTo(coords[SEGMENTS * 2], coords[SEGMENTS * 2 + 1]);
 
-    function applyGrab() {
-      const c1 = pts[N1];
-      const c2 = pts[N2];
-      let ux = c2.x - c1.x;
-      let uy = c2.y - c1.y;
-      const len = Math.hypot(ux, uy) || 1;
-      ux /= len;
-      uy /= len;
+      const mobile = window.innerWidth < 900;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "butt";
 
-      let tx = grab.x - uy * grab.gx;
-      let ty = grab.y + ux * grab.gx;
+      ctx.setLineDash([]);
+      ctx.lineWidth = mobile ? 19 : 22;
+      ctx.strokeStyle = strapColors.edge;
+      ctx.stroke();
 
-      const reach = (ropeLen + grab.t * cardLen) * 0.995;
-      const dx0 = tx - anchorX;
-      const dy0 = ty - ANCHOR_Y;
-      const dist = Math.hypot(dx0, dy0);
-      if (dist > reach) {
-        tx = anchorX + (dx0 * reach) / dist;
-        ty = ANCHOR_Y + (dy0 * reach) / dist;
-      }
+      ctx.lineWidth = mobile ? 15 : 18;
+      ctx.strokeStyle = strapColors.band;
+      ctx.stroke();
 
-      const t = grab.t;
-      const gxp = c1.x + (c2.x - c1.x) * t;
-      const gyp = c1.y + (c2.y - c1.y) * t;
-      const dx = tx - gxp;
-      const dy = ty - gyp;
-      const den = (1 - t) * (1 - t) + t * t;
-      const k1 = (1 - t) / den;
-      const k2 = t / den;
-      c1.x += dx * k1;
-      c1.y += dy * k1;
-      c2.x += dx * k2;
-      c2.y += dy * k2;
-    }
-
-    function step() {
-      simT += STEP;
-      const g = GRAVITY * STEP * STEP;
-      const u = (simT - gust.start) / gust.len;
-      const gusting = u >= 0 && u < 1;
-      const wind = gusting ? Math.sin(Math.PI * u) * gust.dir * WIND * STEP * STEP : 0;
-      const damp = !dragging && !gusting && lastEnergy < SETTLE_ENERGY ? DAMPING_SETTLE : DAMPING;
-      const last = pts.length - 1;
-
-      for (let i = 1; i <= last; i++) {
-        const p = pts[i];
-        let vx = (p.x - p.px) * damp;
-        let vy = (p.y - p.py) * damp;
-        const sp = Math.hypot(vx, vy);
-        if (sp > MAX_STEP_SPEED) {
-          vx *= MAX_STEP_SPEED / sp;
-          vy *= MAX_STEP_SPEED / sp;
-        }
-        p.px = p.x;
-        p.py = p.y;
-        p.x += vx + wind * (i / last);
-        p.y += vy + g;
-      }
-
-      for (let it = 0; it < ITERATIONS; it++) {
-        if (dragging) applyGrab();
-        if (it % 2 === 0) {
-          for (let i = 0; i < last; i++) solve(i);
-        } else {
-          for (let i = last - 1; i >= 0; i--) solve(i);
-        }
-        bounds();
-      }
-      for (let k = 0; k < 4; k++) {
-        for (let i = 0; i < last; i++) solve(i);
-      }
+      ctx.setLineDash([7, 6]);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = strapColors.stitch;
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
 
     function render() {
-      const c1 = pts[N1];
-      const c2 = pts[N2];
-      if (!isFinite(c1.x + c1.y + c2.x + c2.y)) {
-        build(false);
-        return;
-      }
+      if (!engine || !initialized) return;
+      const coords = engine.getCoords();
+      const cardOut = engine.getCard();
+      drawStrap(coords);
 
-      let d = "M" + pts[0].x.toFixed(1) + " " + pts[0].y.toFixed(1);
-      for (let i = 1; i < N1; i++) {
-        const p = pts[i];
-        const q = pts[i + 1];
-        d +=
-          " Q" +
-          p.x.toFixed(1) +
-          " " +
-          p.y.toFixed(1) +
-          " " +
-          ((p.x + q.x) / 2).toFixed(1) +
-          " " +
-          ((p.y + q.y) / 2).toFixed(1);
-      }
-      d += " L" + c1.x.toFixed(1) + " " + c1.y.toFixed(1);
-      for (let i = 0; i < strapPaths.length; i++) strapPaths[i].setAttribute("d", d);
-
-      const theta = Math.atan2(-(c2.x - c1.x), c2.y - c1.y);
       card.style.transform =
         "translate3d(" +
-        (c1.x - cardW / 2).toFixed(2) +
+        cardOut[0].toFixed(2) +
         "px, " +
-        c1.y.toFixed(2) +
+        cardOut[1].toFixed(2) +
         "px, 0) rotate(" +
-        theta.toFixed(4) +
+        cardOut[2].toFixed(4) +
         "rad)";
 
-      const vx = ((c1.x - c1.px) + (c2.x - c2.px)) / 2 / STEP;
-      ry += (clamp(vx * 0.018, -22, 22) - ry) * 0.12;
-      face.style.transform = "perspective(900px) rotateY(" + ry.toFixed(2) + "deg)";
-      card.style.setProperty("--shine-x", (50 + ry * 2.2 - theta * 30).toFixed(1) + "%");
-      card.style.setProperty("--shine-y", (28 + Math.abs(ry) * 0.7).toFixed(1) + "%");
+      face.style.transform =
+        "perspective(900px) rotateY(" + cardOut[3].toFixed(2) + "deg)";
+
+      shine.style.transform =
+        "translate3d(" +
+        cardOut[4].toFixed(1) +
+        "%, " +
+        cardOut[5].toFixed(1) +
+        "%, 0)";
     }
 
     let rafId = null;
     let lastTime = 0;
-    let acc = 0;
-    let quiet = 0;
-    let visible = true;
-
-    function updateGrabPosition() {
-      const r = hero.getBoundingClientRect();
-      grab.x = grab.cx - r.left;
-      grab.y = grab.cy - r.top;
-    }
-
-    function energy() {
-      let e = 0;
-      for (let i = 1; i < pts.length; i++) {
-        e += Math.abs(pts[i].x - pts[i].px) + Math.abs(pts[i].y - pts[i].py);
-      }
-      return e;
-    }
 
     function stop() {
       if (rafId !== null) {
@@ -282,49 +178,42 @@ export default function Lanyard({ heroRef, t }) {
     function frame(now) {
       rafId = requestAnimationFrame(frame);
       if (!lastTime) lastTime = now;
-      acc += Math.min(0.05, (now - lastTime) / 1000);
+      const dt = (now - lastTime) / 1000;
       lastTime = now;
 
-      if (dragging) updateGrabPosition();
-      let n = 0;
-      while (acc >= STEP && n < 6) {
-        step();
-        acc -= STEP;
-        n++;
+      if (dragging) {
+        const r = hero.getBoundingClientRect();
+        engine.updateDrag(grab.cx - r.left, grab.cy - r.top);
       }
-      if (n === 6) acc = 0;
+
+      const active = engine.tick(dt);
       render();
 
-      lastEnergy = energy();
-      const gusting = simT - gust.start < gust.len;
-      if (!dragging && !gusting && lastEnergy < SLEEP_ENERGY) {
-        if (++quiet > 30) stop();
-      } else {
-        quiet = 0;
+      if (!active) {
+        stop();
       }
     }
 
     function start() {
-      if (rafId !== null || !visible || document.hidden) return;
+      if (rafId !== null || !visible || document.hidden || !engine || !initialized) {
+        return;
+      }
       lastTime = 0;
-      acc = 0;
-      quiet = 0;
+      engine.wake();
       rafId = requestAnimationFrame(frame);
     }
 
     let gustTimer = null;
     const rnd = (range) => range[0] + Math.random() * (range[1] - range[0]);
     function scheduleGust() {
-      if (reduceMotion || !WIND) return;
+      if (reduceMotion) return;
       gustTimer = setTimeout(() => {
-        if (visible && !document.hidden && pts.length && !dragging) {
-          gust.start = simT;
-          gust.len = rnd(GUST_LEN);
-          gust.dir = Math.random() < 0.5 ? -1 : 1;
+        if (visible && !document.hidden && engine && initialized && !dragging) {
+          engine.triggerGust(rnd(WIND_GUST_LEN), Math.random() < 0.5 ? -1 : 1);
           start();
         }
         scheduleGust();
-      }, rnd(GUST_EVERY));
+      }, rnd(WIND_GUST_EVERY));
     }
 
     const hideHint = () => {
@@ -336,9 +225,11 @@ export default function Lanyard({ heroRef, t }) {
       dragging = false;
       grab.id = null;
       card.classList.remove("is-dragging");
+      if (engine) engine.endDrag();
     };
 
     const onPointerDown = (e) => {
+      if (!engine || !initialized) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
       try {
@@ -348,32 +239,18 @@ export default function Lanyard({ heroRef, t }) {
       }
 
       const r = hero.getBoundingClientRect();
-      const px = e.clientX - r.left;
-      const py = e.clientY - r.top;
-      const c1 = pts[N1];
-      const c2 = pts[N2];
-      let ux = c2.x - c1.x;
-      let uy = c2.y - c1.y;
-      const len = Math.hypot(ux, uy) || 1;
-      ux /= len;
-      uy /= len;
-
-      const gy = (px - c1.x) * ux + (py - c1.y) * uy;
-      grab.gx = (px - c1.x) * uy + (py - c1.y) * -ux;
-      grab.t = clamp(gy / len, 0, 1);
       grab.id = e.pointerId;
       grab.cx = e.clientX;
       grab.cy = e.clientY;
-      grab.x = px;
-      grab.y = py;
-
       dragging = true;
       card.classList.add("is-dragging");
+      engine.startDrag(e.clientX - r.left, e.clientY - r.top);
       hideHint();
       start();
     };
 
     const onPointerMove = (e) => {
+      if (!engine || !initialized) return;
       if (dragging) {
         if (e.pointerId === grab.id) {
           grab.cx = e.clientX;
@@ -382,14 +259,10 @@ export default function Lanyard({ heroRef, t }) {
         return;
       }
       if (e.pointerType !== "mouse") return;
-      const mx = clamp(e.movementX || 0, -40, 40) * NUDGE;
-      const my = clamp(e.movementY || 0, -40, 40) * NUDGE;
-      const c1 = pts[N1];
-      const c2 = pts[N2];
-      c2.px -= mx;
-      c2.py -= my;
-      c1.px -= mx * 0.4;
-      c1.py -= my * 0.4;
+      engine.nudge(
+        clamp(e.movementX || 0, -40, 40),
+        clamp(e.movementY || 0, -40, 40)
+      );
       start();
     };
 
@@ -402,7 +275,8 @@ export default function Lanyard({ heroRef, t }) {
     card.addEventListener("lostpointercapture", release);
     card.addEventListener("dragstart", onDragStart);
 
-    const syncPaused = () => hero.classList.toggle("is-paused", !visible || document.hidden);
+    const syncPaused = () =>
+      hero.classList.toggle("is-paused", !visible || document.hidden);
 
     let io = null;
     if ("IntersectionObserver" in window) {
@@ -422,31 +296,52 @@ export default function Lanyard({ heroRef, t }) {
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
-    layout();
-    if (!pts.length) return undefined;
-    render();
-    layer.classList.add("is-ready");
-    start();
-    scheduleGust();
+    const themeObserver = new MutationObserver(() => {
+      readStrapColors();
+      if (initialized) render();
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
 
     let ro = null;
     const onResize = () => {
-      layout();
-      if (pts.length) {
+      if (layout()) {
         render();
         start();
       }
     };
-    if ("ResizeObserver" in window) {
-      ro = new ResizeObserver(onResize);
-      ro.observe(hero);
-    } else {
-      window.addEventListener("resize", onResize);
-    }
+
+    let cancelled = false;
+
+    loadWasmLanyardEngine()
+      .then((loaded) => {
+        if (cancelled) return;
+        engine = loaded;
+        readStrapColors();
+        if (!layout()) return;
+        render();
+        layer.classList.add("is-ready");
+        start();
+        scheduleGust();
+
+        if ("ResizeObserver" in window) {
+          ro = new ResizeObserver(onResize);
+          ro.observe(hero);
+        } else {
+          window.addEventListener("resize", onResize);
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+      });
 
     return () => {
+      cancelled = true;
       stop();
       clearTimeout(gustTimer);
+      themeObserver.disconnect();
       card.removeEventListener("pointerdown", onPointerDown);
       card.removeEventListener("pointermove", onPointerMove);
       card.removeEventListener("pointerup", release);
@@ -464,11 +359,7 @@ export default function Lanyard({ heroRef, t }) {
     <div className="lanyard" id="lanyard" ref={layerRef} aria-hidden="true">
       <span className="lanyard__anchor" ref={anchorRef} />
 
-      <svg className="lanyard__strap" focusable="false">
-        <path className="lanyard__edge" ref={edgeRef} />
-        <path className="lanyard__band" ref={bandRef} />
-        <path className="lanyard__stitch" ref={stitchRef} />
-      </svg>
+      <canvas className="lanyard__strap" ref={canvasRef} />
 
       <div className="lanyard__card" id="lanyardCard" ref={cardRef}>
         <div className="lanyard__face" ref={faceRef}>
@@ -480,7 +371,7 @@ export default function Lanyard({ heroRef, t }) {
           <p className="lanyard__name">{PROFILE.fullName}</p>
           <p className="lanyard__role">{t("badge.role")}</p>
           <span className="lanyard__barcode" />
-          <span className="lanyard__shine" />
+          <span className="lanyard__shine" ref={shineRef} />
         </div>
         <span className="lanyard__clip" />
       </div>

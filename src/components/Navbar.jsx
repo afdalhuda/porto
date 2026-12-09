@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { NAV_LINKS, PROFILE } from "../data/portfolio";
 
-export default function Navbar({ activeId, lang, onToggleLang, onToggleTheme, t }) {
+export default function Navbar({
+  activeId,
+  lang,
+  onToggleLang,
+  onToggleTheme,
+  onOpenPalette,
+  onBrandClick,
+  t,
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const navRef = useRef(null);
@@ -37,7 +45,16 @@ export default function Navbar({ activeId, lang, onToggleLang, onToggleTheme, t 
       id="navbar"
     >
       <nav className="navbar__inner" aria-label="Navigasi utama">
-        <a href="#hero" className="navbar__brand">
+        <a
+          href="#hero"
+          className="navbar__brand"
+          onClick={(e) => {
+            if (onBrandClick) {
+              e.preventDefault();
+              onBrandClick();
+            }
+          }}
+        >
           <span className="navbar__dot" aria-hidden="true" />
           {PROFILE.brand}
           <span className="navbar__brand-accent" />
@@ -50,9 +67,15 @@ export default function Navbar({ activeId, lang, onToggleLang, onToggleTheme, t 
           {NAV_LINKS.map((item) => (
             <li key={item.id}>
               <a
-                href={item.href}
+                href={`/${item.href}`}
                 className={`navbar__link${activeId === item.id ? " is-active" : ""}`}
-                onClick={() => setMenuOpen(false)}
+                onClick={(e) => {
+                  setMenuOpen(false);
+                  if (onBrandClick) {
+                    e.preventDefault();
+                    onBrandClick(item.href);
+                  }
+                }}
               >
                 {t(item.labelKey)}
               </a>
@@ -61,6 +84,29 @@ export default function Navbar({ activeId, lang, onToggleLang, onToggleTheme, t 
         </ul>
 
         <div className="navbar__actions">
+          <button
+            type="button"
+            className="nav-chip nav-chip--cmd"
+            id="cmdToggle"
+            aria-label={t("nav.search")}
+            title="Ctrl+K / Cmd+K"
+            onClick={onOpenPalette}
+          >
+            <svg
+              className="nav-chip__icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <span className="nav-chip__kbd">⌘K</span>
+          </button>
+
           <button
             type="button"
             className="nav-chip"

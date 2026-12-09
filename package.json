@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:wasm": "cargo build --manifest-path crates/lanyard-physics/Cargo.toml --target wasm32-unknown-unknown --release && mkdir -p public/wasm && cp crates/lanyard-physics/target/wasm32-unknown-unknown/release/lanyard_physics.wasm public/wasm/lanyard_physics.wasm",
     "preview": "vite preview"
   },
   "dependencies": {

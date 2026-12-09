@@ -6,6 +6,7 @@ export const TRANSLATIONS = {
   "nav.projects": { en: "Projects", id: "Proyek" },
   "nav.education": { en: "Education", id: "Pendidikan" },
   "nav.contact": { en: "Contact", id: "Kontak" },
+  "nav.search": { en: "Quick Menu", id: "Menu Cepat" },
 
   /* ---------- HERO ---------- */
   "hero.greeting": { en: "Hi, My name is", id: "Halo, Nama saya" },
@@ -23,7 +24,7 @@ export const TRANSLATIONS = {
     en: "Informatics Management Student",
     id: "Informatics Management Student",
   },
-  "badge.hint": { en: "Drag me", id: "Seret kartu" },
+  "badge.hint": { en: "Drag me", id: "Drag me" },
 
   /* ---------- ABOUT ---------- */
   "about.label": { en: "About", id: "Tentang" },
@@ -38,7 +39,7 @@ export const TRANSLATIONS = {
   },
   "about.chip1": {
     en: "🎓 Informatics Management Student",
-    id: "🎓 Informatics Management Student",
+    id: "🎓 Mahasiswa Manajemen Informatika",
   },
   "about.chip2": { en: "⚙️ Aspiring Engineer", id: "⚙️ Calon Engineer" },
   "about.chip3": { en: "💡 Technology Enthusiast", id: "💡 Penggiat Teknologi" },
@@ -78,22 +79,72 @@ export const TRANSLATIONS = {
     en: "Always exploring new tools, systems, and how things are engineered.",
     id: "Selalu antusias mengeksplorasi berbagai perangkat, sistem, dan bagaimana suatu teknologi dirancang.",
   },
+  "skills.stackTitle": {
+    en: "Technologies & Tools",
+    id: "Teknologi & Tools yang Digunakan",
+  },
 
   /* ---------- PROJECTS ---------- */
   "projects.label": { en: "Projects", id: "Proyek" },
   "projects.title": { en: "Featured {Projects}", id: "Proyek {Unggulan}" },
+  "projects.viewDetails": { en: "View details", id: "Lihat detail" },
+  "projects.visitSite": { en: "Visit Live Site", id: "Kunjungi Website" },
+  "projects.sourceCode": { en: "Source Code", id: "Kode Sumber" },
+  "projects.close": { en: "Close", id: "Tutup" },
+  "projects.stack": { en: "Tech Stack", id: "Teknologi" },
+  "projects.highlights": { en: "Highlights", id: "Poin Utama" },
+
   "projects.p1d": {
     en: "A class information portal — a central hub for announcements, schedules, and shared resources for my classmates.",
     id: "Portal informasi kelas — sebuah pusat layanan terpadu untuk pengumuman, jadwal, dan berbagi materi pembelajaran bagi rekan-rekan mahasiswa.",
   },
+  "projects.p1full": {
+    en: "Portal-MiBers was built to help Informatics Management classmates stay aligned with lecture schedules, campus announcements, and shared academic materials from one clean web hub.",
+    id: "Portal-MiBers dibangun untuk membantu mahasiswa Manajemen Informatika mengakses pengumuman kelas, jadwal perkuliahan, dan materi belajar bersama secara cepat dari satu portal terpusat.",
+  },
+  "projects.p1h1": {
+    en: "Centralized schedule & class announcements accessible on mobile and desktop.",
+    id: "Pusat jadwal kuliah & pengumuman kelas yang nyaman diakses dari HP maupun desktop.",
+  },
+  "projects.p1h2": {
+    en: "Shared learning resources & links organized for quick classmate access.",
+    id: "Akses materi pembelajaran dan tautan penting yang tertata rapi untuk mahasiswa.",
+  },
+  "projects.p1h3": {
+    en: "Lightweight static architecture for fast loading even on slow campus networks.",
+    id: "Arsitektur web ringan agar cepat dimuat meski di jaringan kampus yang lambat.",
+  },
   "projects.p1tag1": { en: "Web", id: "Web" },
   "projects.p1tag2": { en: "Information Portal", id: "Portal Informasi" },
-  "projects.soon": { en: "Coming Soon", id: "Segera Hadir" },
-  "projects.p2d": {
-    en: "A new project is in the works. Stay tuned.",
-    id: "Sebuah proyek baru sedang dalam tahap pengembangan. Nantikan kehadirannya.",
+
+  "projects.p2title": {
+    en: "Wasm Physics Portfolio",
+    id: "Portofolio Fisika Wasm",
   },
-  "projects.tag2": { en: "In Progress", id: "Sedang Berjalan" },
+  "projects.p2d": {
+    en: "This portfolio site — featuring a custom Rust & WebAssembly Verlet rope simulation, Canvas strap rendering, and bilingual React UI.",
+    id: "Website portofolio ini — menggabungkan simulasi tali Verlet berbasis Rust & WebAssembly, rendering tali Canvas, serta antarmuka React bilingual.",
+  },
+  "projects.p2full": {
+    en: "Migrated from vanilla HTML/JS to a modular React + Vite architecture with a dedicated Rust crate compiled to a 13 KB WebAssembly module powering the interactive 2D lanyard badge.",
+    id: "Dimigrasikan dari HTML/JS murni ke arsitektur modular React + Vite, dilengkapi crate Rust yang dikompilasi menjadi modul WebAssembly (~13 KB) untuk menggerakkan kokarde lanyard interaktif.",
+  },
+  "projects.p2h1": {
+    en: "Zero-allocation Rust Verlet physics solver compiled to wasm32-unknown-unknown.",
+    id: "Solver fisika Verlet di Rust (zero-allocation) yang dikompilasi ke target wasm32-unknown-unknown.",
+  },
+  "projects.p2h2": {
+    en: "HiDPI HTML5 Canvas strap and GPU-composited card shine with automatic sleep mode.",
+    id: "Tali berbasis HTML5 Canvas HiDPI dan kilau kartu di GPU compositor dengan mode tidur otomatis.",
+  },
+  "projects.p2h3": {
+    en: "View Transitions dark/light theme, EN/ID localization, and keyboard Command Palette.",
+    id: "Tema dark/light dengan View Transitions, bahasa EN/ID otomatis, dan Command Palette keyboard.",
+  },
+  "projects.p2tag1": { en: "Rust / Wasm", id: "Rust / Wasm" },
+  "projects.p2tag2": { en: "Interactive UI", id: "UI Interaktif" },
+
+  "projects.soon": { en: "Coming Soon", id: "Segera Hadir" },
   "projects.p3d": {
     en: "Space reserved for the next big idea.",
     id: "Ruang yang dipersiapkan untuk gagasan besar selanjutnya.",
@@ -103,23 +154,17 @@ export const TRANSLATIONS = {
   /* ---------- EDUCATION ---------- */
   "edu.label": { en: "Education", id: "Pendidikan" },
   "edu.title": { en: "My {Journey}", id: "Perjalanan {Akademik}" },
-  "edu.e1p": { en: "Now", id: "Sekarang" },
+  "edu.e1p": { en: "2026 - Now", id: "2026 - Sekarang" },
   "edu.e1t": { en: "Informatics Management", id: "Manajemen Informatika" },
   "edu.e1d": {
-    en: "Currently studying at Padang State Polytechnic— focusing on programming, information systems, and technology.",
-    id: "Saat ini sedang menempuh pendidikan di Politeknik Negeri Padang— berfokus pada pemrograman, sistem informasi, dan teknologi terapan.",
+    en: "Currently studying at Padang State Polytechnic — focusing on programming, information systems, and technology.",
+    id: "Saat ini sedang menempuh pendidikan di Politeknik Negeri Padang — berfokus pada pemrograman, sistem informasi, dan teknologi terapan.",
   },
   "edu.e2p": { en: "2025 — 2026", id: "2025 — 2026" },
   "edu.e2t": { en: "Mechanical Engineering", id: "Teknik Mesin" },
   "edu.e2d": {
-    en: "I once studied Mechanical Engineering at Padang State University.",
+    en: "Previously studied Mechanical Engineering at Padang State University.",
     id: "Sempat berkuliah Teknik Mesin di Universitas Negeri Padang.",
-  },
-  "edu.e3p": { en: "Year — Year", id: "Tahun — Tahun" },
-  "edu.e3t": { en: "Junior High School", id: "Sekolah Menengah Pertama" },
-  "edu.e3d": {
-    en: "[Nama sekolah] — early curiosity about computers.",
-    id: "[Nama sekolah] — titik awal munculnya rasa ingin tahu saya terhadap dunia komputer.",
   },
   "edu.e4p": { en: "2022 — 2025", id: "2022 — 2025" },
   "edu.e4t": { en: "Senior High School", id: "Sekolah Menengah Atas" },
@@ -136,7 +181,61 @@ export const TRANSLATIONS = {
     id: "Memiliki ide, pertanyaan, atau sekadar ingin menyapa? Jangan ragu untuk menghubungi saya.",
   },
   "contact.wa": { en: "Whatsapp Me", id: "WhatsApp Saya" },
+  "contact.copyWa": { en: "Copy Number", id: "Salin Nomor" },
+  "contact.copyEmail": { en: "Copy Email", id: "Salin Email" },
+  "contact.previewCv": { en: "Preview CV", id: "Lihat CV" },
   "download.cv": { en: "Download CV", id: "Unduh CV" },
+
+  /* ---------- CV MODAL ---------- */
+  "cv.title": { en: "Curriculum Vitae", id: "Daftar Riwayat Hidup (CV)" },
+  "cv.openTab": { en: "Open in New Tab", id: "Buka di Tab Baru" },
+
+  /* ---------- COMMAND PALETTE ---------- */
+  "cmd.placeholder": {
+    en: "Type a command or search...",
+    id: "Ketik perintah atau cari...",
+  },
+  "cmd.empty": { en: "No matching command.", id: "Perintah tidak ditemukan." },
+  "cmd.groupNav": { en: "Navigation", id: "Navigasi" },
+  "cmd.groupActions": { en: "Actions", id: "Aksi" },
+  "cmd.groupLinks": { en: "Links", id: "Tautan" },
+  "cmd.toggleTheme": { en: "Toggle Dark / Light Mode", id: "Ganti Mode Gelap / Terang" },
+  "cmd.toggleLang": { en: "Switch Language (EN / ID)", id: "Ganti Bahasa (EN / ID)" },
+  "cmd.previewCv": { en: "Preview CV", id: "Lihat Preview CV" },
+  "cmd.downloadCv": { en: "Download CV (PDF)", id: "Unduh CV (PDF)" },
+  "cmd.copyWa": { en: "Copy WhatsApp Number", id: "Salin Nomor WhatsApp" },
+  "cmd.copyUrl": { en: "Copy Portfolio Link", id: "Salin Tautan Portofolio" },
+  "cmd.hint": {
+    en: "↑↓ navigate · ↵ select · esc close",
+    id: "↑↓ pilih · ↵ jalankan · esc tutup",
+  },
+
+  /* ---------- TOASTS ---------- */
+  "toast.waCopied": {
+    en: "WhatsApp number copied to clipboard.",
+    id: "Nomor WhatsApp berhasil disalin.",
+  },
+  "toast.emailCopied": {
+    en: "Email address copied to clipboard.",
+    id: "Alamat email berhasil disalin.",
+  },
+  "toast.urlCopied": {
+    en: "Portfolio link copied to clipboard.",
+    id: "Tautan portofolio berhasil disalin.",
+  },
+  "toast.copyFail": {
+    en: "Could not copy automatically.",
+    id: "Gagal menyalin ke clipboard.",
+  },
+
+  /* ---------- 404 PAGE ---------- */
+  "notFound.label": { en: "Error 404", id: "Error 404" },
+  "notFound.title": { en: "Page not {found}", id: "Halaman tidak {ditemukan}" },
+  "notFound.desc": {
+    en: "The page you are looking for doesn't exist or has been moved.",
+    id: "Halaman yang kamu cari tidak tersedia atau sudah dipindahkan.",
+  },
+  "notFound.home": { en: "Back to Home", id: "Kembali ke Beranda" },
 
   /* ---------- FOOTER ---------- */
   "footer.text": {

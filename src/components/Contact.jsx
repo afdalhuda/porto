@@ -27,7 +27,7 @@ function SocialIcon({ id }) {
   }
 }
 
-export default function Contact({ t }) {
+export default function Contact({ onCopy, onOpenCv, t }) {
   return (
     <section className="section" id="contact">
       <div className="container container--narrow">
@@ -49,7 +49,38 @@ export default function Contact({ t }) {
             >
               {t("contact.wa")}
             </a>
-            <a href={PROFILE.cvUrl} className="btn btn--primary1 contact__email">
+
+            <button
+              type="button"
+              className="btn btn--ghost contact__email"
+              onClick={() => onCopy(PROFILE.whatsappNumber, "toast.waCopied")}
+            >
+              {t("contact.copyWa")}
+            </button>
+
+            {PROFILE.email ? (
+              <button
+                type="button"
+                className="btn btn--ghost contact__email"
+                onClick={() => onCopy(PROFILE.email, "toast.emailCopied")}
+              >
+                {t("contact.copyEmail")}
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              className="btn btn--primary1 contact__email"
+              onClick={onOpenCv}
+            >
+              {t("contact.previewCv")}
+            </button>
+
+            <a
+              href={PROFILE.cvUrl}
+              download="CV-M-Afdal-Huda.pdf"
+              className="btn btn--primary1 contact__email"
+            >
               {t("download.cv")}
             </a>
           </div>

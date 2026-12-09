@@ -2,7 +2,11 @@ export const PROFILE = {
   brand: "Afdal",
   fullName: "M. Afdal Huda",
   badgePhoto: "/assets/images/profile.jpg",
+  portfolioUrl: "https://afdalhuda.web.id/",
   whatsappUrl: "https://wa.me/+6282246830376",
+  whatsappNumber: "+62 822-4683-0376",
+  // Isi VITE_PUBLIC_EMAIL saat deploy untuk mengaktifkan tombol Copy Email.
+  email: import.meta.env.VITE_PUBLIC_EMAIL || "",
   cvUrl: "/assets/cv/cv.pdf",
 };
 
@@ -55,6 +59,18 @@ export const SKILLS = [
   },
 ];
 
+export const TECH_STACK = [
+  { id: "react", name: "React" },
+  { id: "vite", name: "Vite" },
+  { id: "rust", name: "Rust" },
+  { id: "wasm", name: "WebAssembly" },
+  { id: "javascript", name: "JavaScript" },
+  { id: "html", name: "HTML5" },
+  { id: "css", name: "CSS3" },
+  { id: "git", name: "Git" },
+  { id: "linux", name: "Linux" },
+];
+
 export const PROJECTS = [
   {
     id: "mibers",
@@ -63,20 +79,29 @@ export const PROJECTS = [
     image: "/assets/images/mibers.png",
     imageAlt: "Tampilan Portal-MiBers",
     descKey: "projects.p1d",
+    fullDescKey: "projects.p1full",
+    highlightKeys: ["projects.p1h1", "projects.p1h2", "projects.p1h3"],
+    stack: ["HTML5", "CSS3", "JavaScript"],
     tagKeys: ["projects.p1tag1", "projects.p1tag2"],
     delay: 1,
     comingSoon: false,
   },
   {
-    id: "soon-1",
-    titleKey: "projects.soon",
+    id: "wasm-lanyard",
+    titleKey: "projects.p2title",
+    href: "https://afdalhuda.web.id/",
+    repoUrl: "https://github.com/afdalhuda/porto",
+    visual: "wasm",
     descKey: "projects.p2d",
-    tagKeys: ["projects.tag2"],
+    fullDescKey: "projects.p2full",
+    highlightKeys: ["projects.p2h1", "projects.p2h2", "projects.p2h3"],
+    stack: ["React", "Vite", "Rust", "WebAssembly", "Canvas"],
+    tagKeys: ["projects.p2tag1", "projects.p2tag2"],
     delay: 2,
-    comingSoon: true,
+    comingSoon: false,
   },
   {
-    id: "soon-2",
+    id: "soon-1",
     titleKey: "projects.soon",
     descKey: "projects.p3d",
     tagKeys: ["projects.tag3"],

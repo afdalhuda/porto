@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-ssr
+crates/*/target
 *.local
 .env
 .env.*
