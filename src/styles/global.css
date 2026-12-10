@@ -10,6 +10,18 @@
 :root {
   --font-display: "Space Grotesk", sans-serif;
   --font-body: "Inter", sans-serif;
+  --font-welcome: "Macintosh Skeletal", "Avenir Next", "Space Grotesk", sans-serif;
+  /* Welcome text: edit these values to tune its visual scale and softness.
+     Blur amount + durations below are overridden at runtime by WELCOME_SETTINGS
+     (WelcomeScreen.jsx), so change the numbers there. */
+  --welcome-word-size: clamp(4.4rem, 13.5vw, 13rem);
+  --welcome-word-size-mobile: clamp(3.2rem, 17vw, 6.4rem);
+  --welcome-blur-amount: 18px;
+  --welcome-in-delay: 500ms;
+  --welcome-in-duration: 1400ms;
+  --welcome-out-duration: 1900ms;
+  /* ease-in-out: starts slowly AND lands slowly, so the blur fades in/out gently. */
+  --welcome-ease: cubic-bezier(0.45, 0, 0.55, 1);
 
   --radius-lg: 24px;
   --radius-pill: 999px;
@@ -124,6 +136,284 @@ img { max-width: 100%; display: block; }
 a { color: inherit; text-decoration: none; }
 ul { list-style: none; }
 ol { list-style: none; }
+
+/* Keep a downward re-entry gesture from becoming the browser's pull-to-refresh. */
+html.is-welcome-reentry-ready {
+  overscroll-behavior-y: none;
+}
+
+/* ---------- WELCOME SCREEN ----------
+   Full-screen opening inspired by the supplied macOS welcome reference.
+   The named Macintosh Skeletal face is used when it exists locally; the
+   rounded system stack keeps the same silhouette when no webfont file is
+   bundled with the project. */
+.welcome-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  color: #f5f7f8;
+  background: #071319;
+  transform: translate3d(0, 0, 0);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.86s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.welcome-screen.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.welcome-screen.is-snapping {
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.welcome-screen.is-entry-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.welcome-screen.is-entry-settling {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.welcome-screen.is-leaving {
+  transform: translate3d(0, -100%, 0);
+  pointer-events: none;
+}
+
+.welcome-screen__backdrop,
+.welcome-screen__veil,
+.welcome-screen__grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.welcome-screen__backdrop {
+  z-index: -3;
+  background-image: url("/assets/images/welcome-mountains.webp");
+  background-position: center;
+  background-size: cover;
+  transform: scale(1.04);
+  animation: welcomeBackground 18s ease-out both;
+}
+
+.welcome-screen__veil {
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 48% 17% at 54% 47%, rgba(3, 10, 15, 0.88) 0%, rgba(3, 10, 15, 0.62) 56%, transparent 100%),
+    radial-gradient(ellipse 18% 8% at 52% 87%, rgba(3, 10, 15, 0.82) 0%, transparent 100%),
+    linear-gradient(180deg, rgba(3, 12, 18, 0.3) 0%, rgba(3, 10, 15, 0.12) 32%, rgba(2, 10, 13, 0.76) 100%),
+    linear-gradient(90deg, rgba(2, 8, 13, 0.4), transparent 52%, rgba(3, 8, 12, 0.24));
+}
+
+.welcome-screen__grain {
+  z-index: -1;
+  opacity: 0.12;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.26'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+.welcome-screen__topline {
+  position: absolute;
+  top: clamp(24px, 5vh, 56px);
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  width: min(88%, 1220px);
+  transform: translateX(-50%);
+  color: rgba(240, 247, 248, 0.72);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.welcome-screen__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(92%, 1280px);
+  margin-top: -3vh;
+  text-align: center;
+}
+
+.welcome-screen__overline {
+  margin-bottom: clamp(18px, 2.5vh, 32px);
+  color: rgba(238, 246, 248, 0.76);
+  font-size: clamp(0.7rem, 1vw, 0.92rem);
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+}
+
+.welcome-screen__word {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(128px, 15vw, 220px);
+  width: 100%;
+  padding: 1rem 0.75rem;
+  overflow: visible;
+}
+
+.welcome-screen__greeting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 100%;
+  padding-inline: 0.5rem;
+  font-family: var(--font-welcome);
+  font-size: var(--welcome-word-size);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.07em;
+  white-space: nowrap;
+  background: linear-gradient(145deg, #ffffff 4%, #d4e0e3 36%, #91a4aa 58%, #f7fcfc 83%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* IMPORTANT: the filter function list must be IDENTICAL in every state and
+     keyframe (blur -> drop-shadow -> drop-shadow). If the lists differ, the browser
+     cannot interpolate them and the blur jumps instead of flowing. */
+  --welcome-shadow:
+    drop-shadow(0 0.025em 0.02em rgba(0, 0, 0, 0.5))
+    drop-shadow(0 0.18em 0.3em rgba(0, 0, 0, 0.32));
+  filter: blur(0px) var(--welcome-shadow);
+  will-change: opacity, filter;
+  animation-timing-function: var(--welcome-ease);
+  animation-fill-mode: both;
+}
+
+/* New word: waits a moment, then the blur clears and it fades in. */
+.welcome-screen__greeting--in {
+  animation-name: welcomeWordIn;
+  animation-duration: var(--welcome-in-duration);
+  animation-delay: var(--welcome-in-delay);
+}
+
+/* Old word: starts right away, blur grows while it fades out. */
+.welcome-screen__greeting--out {
+  animation-name: welcomeWordOut;
+  animation-duration: var(--welcome-out-duration);
+}
+
+.welcome-screen__caption {
+  max-width: 470px;
+  margin-top: clamp(22px, 4vh, 42px);
+  color: rgba(238, 246, 248, 0.82);
+  font-size: clamp(0.88rem, 1.2vw, 1.06rem);
+  line-height: 1.65;
+}
+
+.welcome-screen__languages {
+  display: grid;
+  justify-items: center;
+  margin-top: 12px;
+}
+
+/* Old and new label share one grid cell so they can cross-fade in place. */
+.welcome-screen__language {
+  grid-area: 1 / 1;
+  color: rgba(222, 235, 238, 0.52);
+  font-size: 0.66rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  animation-timing-function: var(--welcome-ease);
+  animation-fill-mode: both;
+}
+
+.welcome-screen__language--in {
+  animation-name: welcomeLabelIn;
+  animation-duration: var(--welcome-in-duration);
+  animation-delay: var(--welcome-in-delay);
+}
+
+.welcome-screen__language--out {
+  animation-name: welcomeLabelOut;
+  animation-duration: var(--welcome-out-duration);
+}
+
+.welcome-screen__start {
+  position: absolute;
+  right: 50%;
+  bottom: clamp(70px, 10vh, 110px);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border: 1px solid rgba(239, 247, 248, 0.18);
+  border-radius: var(--radius-pill);
+  color: rgba(246, 251, 251, 0.9);
+  background: rgba(7, 18, 23, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 28px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+  font: 600 0.78rem var(--font-body);
+  transform: translateX(50%);
+  transition: background var(--transition), border-color var(--transition), transform var(--transition);
+}
+
+.welcome-screen__start:hover {
+  border-color: rgba(239, 247, 248, 0.42);
+  background: rgba(7, 18, 23, 0.42);
+  transform: translateX(50%) translateY(-3px);
+}
+
+.welcome-screen__start:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 4px;
+}
+
+.welcome-screen__footer {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  z-index: 1;
+  color: rgba(230, 240, 242, 0.5);
+  font-size: 0.64rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.welcome-screen__footer.is-visible { opacity: 1; }
+
+@keyframes welcomeBackground {
+  from { transform: scale(1.04); }
+  to { transform: scale(1.1); }
+}
+
+/* Both word keyframes change ONLY opacity + blur radius. The drop-shadow part is
+   identical at every point, so the whole filter list interpolates smoothly. */
+@keyframes welcomeWordIn {
+  from { opacity: 0; filter: blur(var(--welcome-blur-amount)) var(--welcome-shadow); }
+  to   { opacity: 1; filter: blur(0px) var(--welcome-shadow); }
+}
+
+@keyframes welcomeWordOut {
+  from { opacity: 1; filter: blur(0px) var(--welcome-shadow); }
+  to   { opacity: 0; filter: blur(var(--welcome-blur-amount)) var(--welcome-shadow); }
+}
+
+@keyframes welcomeLabelIn  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes welcomeLabelOut { from { opacity: 1; } to { opacity: 0; } }
 
 /* ---------- 3. SPOTLIGHT (mengikuti kursor) ----------
    Dulu: z-index 0 (di BELAKANG <main>) sehingga tertutup background hero &
@@ -401,6 +691,8 @@ main, .navbar, .footer { position: relative; z-index: 1; }
 }
 
 .hero__title {
+  position: relative;
+  z-index: 3;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: clamp(2.2rem, 6.5vw, 4.8rem);
@@ -1031,18 +1323,23 @@ main, .navbar, .footer { position: relative; z-index: 1; }
 .tech-marquee {
   position: relative;
   overflow: hidden;
+  cursor: grab;
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .tech-marquee__track {
   display: flex;
   width: max-content;
   gap: 12px;
-  animation: techMarquee 28s linear infinite;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
 }
 
-.tech-marquee:hover .tech-marquee__track { animation-play-state: paused; }
+.tech-marquee.is-dragging { cursor: grabbing; }
 
 .tech-pill {
   display: inline-flex;
@@ -1474,6 +1771,27 @@ main, .navbar, .footer { position: relative; z-index: 1; }
 
 /* ---------- 10. RESPONSIVE & MOTION ---------- */
 @media (max-width: 720px) {
+  .hero__title { touch-action: none; }
+  .welcome-screen__topline { width: calc(100% - 40px); }
+  .welcome-screen__content { margin-top: -9vh; }
+  .welcome-screen__veil {
+    background:
+      linear-gradient(180deg, rgba(3, 12, 18, 0.3) 0%, transparent 27%, rgba(3, 10, 15, 0.78) 38%, rgba(3, 10, 15, 0.72) 59%, transparent 68%, rgba(2, 10, 13, 0.78) 100%),
+      linear-gradient(90deg, rgba(2, 8, 13, 0.52), rgba(3, 10, 15, 0.08) 50%, rgba(3, 8, 12, 0.52));
+  }
+  .welcome-screen__word {
+    min-height: 90px;
+    padding-inline: 0.2rem;
+  }
+  .welcome-screen__greeting {
+    max-width: 100%;
+    font-size: var(--welcome-word-size-mobile);
+    letter-spacing: -0.065em;
+  }
+  .welcome-screen__caption { max-width: 310px; font-size: 0.82rem; }
+  .welcome-screen__start { bottom: 82px; }
+  .welcome-screen__footer { bottom: 22px; font-size: 0.56rem; }
+
   .navbar__toggle { display: flex; }
 
   /*
@@ -1569,6 +1887,13 @@ main, .navbar, .footer { position: relative; z-index: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .welcome-screen,
+  .welcome-screen__greeting,
+  .welcome-screen__language,
+  .welcome-screen__backdrop { animation: none; transition: none; }
+  /* Without animation the old word must not stay on screen on top of the new one. */
+  .welcome-screen__greeting--out,
+  .welcome-screen__language--out { display: none; }
   .hero__scroll-mouse span, .hero__blob, .tech-marquee__track { animation: none; }
   .reveal {
     opacity: 1;

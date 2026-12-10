@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { PROFILE } from "../data/portfolio";
 import Lanyard from "./Lanyard";
 
-export default function Hero({ t }) {
+export default function Hero({ t, introReady }) {
   const heroRef = useRef(null);
 
   return (
@@ -47,7 +47,7 @@ export default function Hero({ t }) {
         </div>
       </div>
 
-      <Lanyard heroRef={heroRef} t={t} />
+      <Lanyard heroRef={heroRef} t={t} introReady={introReady} />
 
       <a href="#about" className="hero__scroll" aria-label="Scroll ke bawah">
         <span className="hero__scroll-mouse" aria-hidden="true">

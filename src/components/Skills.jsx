@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { SKILLS, TECH_STACK } from "../data/portfolio";
 import FormattedText from "./FormattedText";
 
@@ -117,6 +118,125 @@ function TechIcon({ id }) {
 
 export default function Skills({ t }) {
   const marqueeItems = [...TECH_STACK, ...TECH_STACK];
+  const marqueeRef = useRef(null);
+  const trackRef = useRef(null);
+  const offsetRef = useRef(0);
+  const loopWidthRef = useRef(0);
+  const pointerRef = useRef({ id: null, startX: 0, startOffset: 0, moved: false });
+  const [isMarqueeDragging, setIsMarqueeDragging] = useState(false);
+
+  useEffect(() => {
+    const marquee = marqueeRef.current;
+    const track = trackRef.current;
+    if (!marquee || !track) return undefined;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frameId = 0;
+    let lastTime = performance.now();
+
+    const readLoopWidth = () => {
+      const firstDuplicate = track.children[TECH_STACK.length];
+      loopWidthRef.current = firstDuplicate?.offsetLeft || track.scrollWidth / 2;
+    };
+
+    const wrapOffset = (value) => {
+      const loopWidth = loopWidthRef.current;
+      if (!loopWidth) return value;
+
+      let next = value;
+      while (next <= -loopWidth) next += loopWidth;
+      while (next > 0) next -= loopWidth;
+      return next;
+    };
+
+    const renderOffset = (value) => {
+      offsetRef.current = wrapOffset(value);
+      track.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
+    };
+
+    const animate = (now) => {
+      const elapsed = Math.min(now - lastTime, 64);
+      lastTime = now;
+
+      if (
+        !reduceMotion &&
+        pointerRef.current.id === null &&
+        document.visibilityState === "visible"
+      ) {
+        renderOffset(offsetRef.current - elapsed * 0.045);
+      }
+
+      frameId = window.requestAnimationFrame(animate);
+    };
+
+    const onPointerDown = (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      readLoopWidth();
+      pointerRef.current = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startOffset: offsetRef.current,
+        moved: false,
+      };
+      setIsMarqueeDragging(true);
+
+      try {
+        marquee.setPointerCapture(event.pointerId);
+      } catch {
+        // Pointer capture is not available in every embedded browser.
+      }
+    };
+
+    const onPointerMove = (event) => {
+      const pointer = pointerRef.current;
+      if (pointer.id !== event.pointerId) return;
+
+      const deltaX = event.clientX - pointer.startX;
+      if (!pointer.moved && Math.abs(deltaX) < 4) return;
+      pointer.moved = true;
+      event.preventDefault();
+      renderOffset(pointer.startOffset + deltaX);
+    };
+
+    const onPointerUp = (event) => {
+      const pointer = pointerRef.current;
+      if (pointer.id !== event.pointerId) return;
+
+      pointerRef.current = { id: null, startX: 0, startOffset: offsetRef.current, moved: false };
+      lastTime = performance.now();
+      setIsMarqueeDragging(false);
+
+      try {
+        marquee.releasePointerCapture(event.pointerId);
+      } catch {
+        // Ignore release failures after a browser cancels capture.
+      }
+    };
+
+    readLoopWidth();
+    renderOffset(0);
+    frameId = window.requestAnimationFrame(animate);
+    marquee.addEventListener("pointerdown", onPointerDown);
+    marquee.addEventListener("pointermove", onPointerMove, { passive: false });
+    marquee.addEventListener("pointerup", onPointerUp);
+    marquee.addEventListener("pointercancel", onPointerUp);
+
+    const resizeObserver = "ResizeObserver" in window
+      ? new ResizeObserver(readLoopWidth)
+      : null;
+    resizeObserver?.observe(track);
+    window.addEventListener("resize", readLoopWidth);
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      marquee.removeEventListener("pointerdown", onPointerDown);
+      marquee.removeEventListener("pointermove", onPointerMove);
+      marquee.removeEventListener("pointerup", onPointerUp);
+      marquee.removeEventListener("pointercancel", onPointerUp);
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", readLoopWidth);
+    };
+  }, []);
 
   return (
     <section className="section" id="skills">
@@ -148,8 +268,11 @@ export default function Skills({ t }) {
 
         <div className="tech-stack" data-reveal="" data-reveal-delay="2">
           <p className="tech-stack__label">{t("skills.stackTitle")}</p>
-          <div className="tech-marquee">
-            <ul className="tech-marquee__track">
+          <div
+            ref={marqueeRef}
+            className={`tech-marquee${isMarqueeDragging ? " is-dragging" : ""}`}
+          >
+            <ul ref={trackRef} className="tech-marquee__track">
               {marqueeItems.map((tech, index) => (
                 <li
                   key={`${tech.id}-${index}`}

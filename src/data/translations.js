@@ -8,6 +8,15 @@ export const TRANSLATIONS = {
   "nav.contact": { en: "Contact", id: "Kontak" },
   "nav.search": { en: "Quick Menu", id: "Menu Cepat" },
 
+  /* ---------- WELCOME SCREEN ---------- */
+  "welcome.eyebrow": { en: "Personal Portfolio", id: "Portofolio Personal" },
+  "welcome.caption": {
+    en: "A small digital space for ideas, experiments, and useful things.",
+    id: "Ruang digital kecil untuk ide, eksperimen, dan karya yang bermanfaat.",
+  },
+  "welcome.cta": { en: "Get started", id: "Mulai" },
+  "welcome.footer": { en: "Scroll to explore", id: "Gulir untuk menjelajah" },
+
   /* ---------- HERO ---------- */
   "hero.greeting": { en: "Hi, My name is", id: "Halo, Nama saya" },
   "hero.subtitle": {

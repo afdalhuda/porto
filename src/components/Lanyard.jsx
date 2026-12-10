@@ -7,7 +7,7 @@ const WIND_GUST_EVERY = [14000, 26000];
 const WIND_GUST_LEN = [2.2, 3.6];
 const SEGMENTS = 10;
 
-export default function Lanyard({ heroRef, t }) {
+export default function Lanyard({ heroRef, t, introReady = false }) {
   const layerRef = useRef(null);
   const anchorRef = useRef(null);
   const canvasRef = useRef(null);
@@ -15,6 +15,30 @@ export default function Lanyard({ heroRef, t }) {
   const faceRef = useRef(null);
   const shineRef = useRef(null);
   const hintRef = useRef(null);
+  const introReadyRef = useRef(introReady);
+  const startRef = useRef(null);
+  const stopRef = useRef(null);
+  const resetRef = useRef(null);
+  const scheduleGustRef = useRef(null);
+  const cancelGustRef = useRef(null);
+
+  introReadyRef.current = introReady;
+
+  useEffect(() => {
+    if (!introReady) {
+      layerRef.current?.classList.remove("is-ready");
+      stopRef.current?.();
+      cancelGustRef.current?.();
+      resetRef.current?.();
+      return undefined;
+    }
+
+    layerRef.current?.classList.add("is-ready");
+    resetRef.current?.();
+    startRef.current?.();
+    scheduleGustRef.current?.();
+    return undefined;
+  }, [introReady]);
 
   useEffect(() => {
     const hero = heroRef.current;
@@ -175,6 +199,16 @@ export default function Lanyard({ heroRef, t }) {
       }
     }
 
+    function reset() {
+      if (!engine || !initialized) return;
+      stop();
+      dragging = false;
+      grab.id = null;
+      card.classList.remove("is-dragging");
+      engine.init(W, H, anchorX, ropeLen, cardW, cardLen, reduceMotion);
+      render();
+    }
+
     function frame(now) {
       rafId = requestAnimationFrame(frame);
       if (!lastTime) lastTime = now;
@@ -195,7 +229,14 @@ export default function Lanyard({ heroRef, t }) {
     }
 
     function start() {
-      if (rafId !== null || !visible || document.hidden || !engine || !initialized) {
+      if (
+        !introReadyRef.current ||
+        rafId !== null ||
+        !visible ||
+        document.hidden ||
+        !engine ||
+        !initialized
+      ) {
         return;
       }
       lastTime = 0;
@@ -206,7 +247,7 @@ export default function Lanyard({ heroRef, t }) {
     let gustTimer = null;
     const rnd = (range) => range[0] + Math.random() * (range[1] - range[0]);
     function scheduleGust() {
-      if (reduceMotion) return;
+      if (reduceMotion || !introReadyRef.current) return;
       gustTimer = setTimeout(() => {
         if (visible && !document.hidden && engine && initialized && !dragging) {
           engine.triggerGust(rnd(WIND_GUST_LEN), Math.random() < 0.5 ? -1 : 1);
@@ -215,6 +256,17 @@ export default function Lanyard({ heroRef, t }) {
         scheduleGust();
       }, rnd(WIND_GUST_EVERY));
     }
+
+    function cancelGust() {
+      clearTimeout(gustTimer);
+      gustTimer = null;
+    }
+
+    startRef.current = start;
+    stopRef.current = stop;
+    resetRef.current = reset;
+    scheduleGustRef.current = scheduleGust;
+    cancelGustRef.current = cancelGust;
 
     const hideHint = () => {
       if (hint) hint.classList.add("is-hidden");
@@ -283,7 +335,7 @@ export default function Lanyard({ heroRef, t }) {
       io = new IntersectionObserver((entries) => {
         visible = entries[0].isIntersecting;
         syncPaused();
-        if (visible) start();
+        if (visible && introReadyRef.current) start();
         else stop();
       });
       io.observe(hero);
@@ -292,7 +344,7 @@ export default function Lanyard({ heroRef, t }) {
     const onVisibilityChange = () => {
       syncPaused();
       if (document.hidden) stop();
-      else start();
+      else if (introReadyRef.current) start();
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
@@ -309,7 +361,7 @@ export default function Lanyard({ heroRef, t }) {
     const onResize = () => {
       if (layout()) {
         render();
-        start();
+        if (introReadyRef.current) start();
       }
     };
 
@@ -322,9 +374,11 @@ export default function Lanyard({ heroRef, t }) {
         readStrapColors();
         if (!layout()) return;
         render();
-        layer.classList.add("is-ready");
-        start();
-        scheduleGust();
+        if (introReadyRef.current) {
+          layer.classList.add("is-ready");
+          start();
+          scheduleGust();
+        }
 
         if ("ResizeObserver" in window) {
           ro = new ResizeObserver(onResize);
@@ -340,7 +394,7 @@ export default function Lanyard({ heroRef, t }) {
     return () => {
       cancelled = true;
       stop();
-      clearTimeout(gustTimer);
+      cancelGust();
       themeObserver.disconnect();
       card.removeEventListener("pointerdown", onPointerDown);
       card.removeEventListener("pointermove", onPointerMove);
@@ -352,6 +406,12 @@ export default function Lanyard({ heroRef, t }) {
       if (io) io.disconnect();
       if (ro) ro.disconnect();
       else window.removeEventListener("resize", onResize);
+      layer.classList.remove("is-ready");
+      startRef.current = null;
+      stopRef.current = null;
+      resetRef.current = null;
+      scheduleGustRef.current = null;
+      cancelGustRef.current = null;
     };
   }, [heroRef]);
 
